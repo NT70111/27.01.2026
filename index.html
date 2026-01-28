@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR GAME - Никита Титов</title>
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/aframe-physics-system@4.0.1/dist/aframe-physics-system.min.js"></script>
+    <script
+        src="https://unpkg.com/aframe-audioanalyser-component@3.0.3/dist/aframe-audioanalyser-component.min.js"></script>
+    <script src="https://cdn.aframe.io/aframe-extras/4.1.2/aframe-extras.min.js"></script>
+</head>
+
+<body>
+    <a-scene physics="debug: false" vr-mode-ui="enabled: true" gravity>
+        <a-sky color="#0A1F3A"></a-sky>
+
+        <a-plane position="0 0 0" rotation="-90 0 0" width="40" height="40" color="#070000" static-body></a-plane>
+
+        <a-entity id="player" movement-controls="speed: 0.15" position="0 1.6 8" kinematic-body>
+            <a-camera>
+                <a-cursor fuse="true" fuse-timeout="500"></a-cursor>
+            </a-camera>
+        </a-entity>
+
+        <a-box id="box1" collectible class="collectible" rotation="20 30 10" color="#FF6347" dynamic-body="mass: 1"
+            width="1.5" height="1.5" depth="1.5"></a-box>
+        <a-sphere id="sphere1" collectible class="collectible" radius="1.8" color="#9370DB"
+            dynamic-body="mass: 1"></a-sphere>
+        <a-cylinder id="cylinder1" collectible class="collectible" radius="1" height="2.5" color="#20B2AA"
+            dynamic-body="mass: 1"></a-cylinder>
+        <a-tetrahedron id="tetrahedron1" collectible class="collectible" radius="2" color="#FFD700"
+            dynamic-body="mass: 1"></a-tetrahedron>
+        <a-torus id="torus1" collectible class="collectible" radius="2.5" radius-tubular="0.3" arc="180" color="#32CD32"
+            dynamic-body="mass: 1"></a-torus>
+        <a-box id="box2" collectible class="collectible" rotation="45 15 30" color="#FF4500" dynamic-body="mass: 1"
+            width="2" height="1" depth="2"></a-box>
+        <a-sphere id="sphere2" collectible class="collectible" radius="2.2" color="#8A2BE2"
+            dynamic-body="mass: 1"></a-sphere>
+        <a-cylinder id="cylinder2" collectible class="collectible" radius="1.2" height="3" color="#00CED1"
+            dynamic-body="mass: 1"></a-cylinder>
+
+        <a-entity id="movingObj1" geometry="primitive: cone" material="color: red" position="-10 2 5"
+            dynamic-body="mass: 1" collectible class="collectible"
+            animation="property: position; to: 10 2 5; dur: 3000; loop: true; dir: alternate">
+        </a-entity>
+
+        <a-entity id="movingObj2" geometry="primitive: box" material="color: purple" position="5 3 -10"
+            dynamic-body="mass: 1" collectible class="collectible"
+            animation="property: position; to: 5 3 10; dur: 2500; loop: true; dir: alternate">
+        </a-entity>
+
+        <a-entity gltf-model="https://cdn.aframe.io/test-models/models/Tree/cloud_tree.glb" position="-25 0 25"
+            scale="3 3 3" static-body></a-entity>
+
+        <a-entity
+            gltf-model="https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/Duck/glTF/Duck.gltf"
+            position="25 1 -25" scale="3 3 3" rotation="0 -45 0" static-body></a-entity>
+
+        <a-entity id="explosion" particle-system="preset: explosion; color: yellow; enabled: false"></a-entity>
+
+        <a-entity id="audioanalyser" audioanalyser="src: #backgroundMusic; fftSize: 2048"
+            particles="preset: default; color: 0x4CC3D9; particleCount: 150; size: 0.1" position="0 3 0">
+        </a-entity>
+
+        <audio id="backgroundMusic" src="https://cdn.aframe.io/basic-guide/audio/backgroundnoise.wav" autoplay="true"
+            loop="true"></audio>
+        <a-sound src="https://cdn.aframe.io/360-image-gallery-boilerplate/audio/click.ogg" autoplay="false"
+            id="collectSound"></a-sound>
+
+        <a-text id="scoreText" value="Объектов: 0/10" position="-1.8 2.6 -3" color="#FFFFFF" align="center" width="8"
+            scale="1.5 1.5 1"></a-text>
+
+        <a-text id="timerText" value="Таймер: 60с" position="-1.8 2.2 -3" color="#FFFF00" align="center" width="8"
+            scale="1.5 1.5 1"></a-text>
+
+        <a-text id="studentName" value="Титов Никита" position="1.5 2.8 -3" color="#FF6B6B" align="center" width="6"
+            scale="1.2 1.2 1"></a-text>
+
+        <a-entity id="gameOverPanel" visible="false">
+            <a-plane position="0 1.5 -2" width="5" height="2.5" color="#1A1A2E" opacity="0.95"></a-plane>
+            <a-text id="gameOverText" value="Игра завершена!\nСобрано: 0" position="0 2 -2" color="#FF6B6B"
+                align="center" width="8" scale="1.3 1.3 1"></a-text>
+            <a-text id="restartText" value="Нажми для рестарта" position="0 1.1 -2" color="#4ECDC4" align="center"
+                width="8" scale="1.2 1.2 1"></a-text>
+        </a-entity>
+
+        <a-entity light="type: ambient; color: #444"></a-entity>
+        <a-entity light="type: directional; color: #FFFFFF; intensity: 0.8" position="5 10 5"></a-entity>
+        <a-entity light="type: point; color: #FFA500; intensity: 0.5" position="0 3 0"></a-entity>
+    </a-scene>
+
+    <script>
+        const CONFIG = {
+            totalObjects: 10,
+            initialTime: 60,
+            playerName: "Титов Никита"
+        };
+
+        let score = 0;
+        let timeLeft = CONFIG.initialTime;
+        let gameActive = true;
+        let timerInterval;
+
+        AFRAME.registerComponent('gravity', {
+            tick: function () {
+                if (this.el.body && gameActive) {
+                    this.el.body.applyForce(0, -9.8, 0);
+                }
+            }
+        });
+
+        AFRAME.registerComponent('collectible', {
+            init: function () {
+                this.collected = false;
+
+                this.el.addEventListener('click', () => {
+                    if (!gameActive || this.collected) return;
+                    this.collectObject();
+                });
+
+                this.el.addEventListener('collide', (e) => {
+                    if (!gameActive || this.collected) return;
+
+                    const player = document.querySelector('#player');
+                    if (e.detail.body.el === player) {
+                        this.collectObject();
+                    }
+                });
+            },
+
+            collectObject: function () {
+                if (this.collected) return;
+
+                this.collected = true;
+                const el = this.el;
+
+                const explosion = document.querySelector('#explosion');
+                const pos = el.getAttribute('position');
+                explosion.setAttribute('position', `${pos.x} ${pos.y} ${pos.z}`);
+                explosion.setAttribute('particle-system', 'enabled', true);
+
+                setTimeout(() => {
+                    explosion.setAttribute('particle-system', 'enabled', false);
+                }, 500);
+
+                const sound = document.querySelector('#collectSound');
+                if (sound && sound.components.sound) {
+                    sound.components.sound.playSound();
+                }
+
+                el.parentNode.removeChild(el);
+
+                score++;
+                document.querySelector('#scoreText').setAttribute('value',
+                    `Объектов: ${score}/${CONFIG.totalObjects}`);
+
+                if (score === CONFIG.totalObjects) {
+                    endGame(true);
+                }
+            }
+        });
+
+        function spawnObjects() {
+            const collectibles = document.querySelectorAll('.collectible');
+            const positions = [];
+
+            for (let i = 0; i < collectibles.length; i++) {
+                const x = Math.random() * 30 - 15;
+                const z = Math.random() * 30 - 15;
+                const y = 1 + Math.random() * 3;
+                positions.push({ x, y, z });
+            }
+
+            collectibles.forEach((el, index) => {
+                if (positions[index]) {
+                    el.setAttribute('position',
+                        `${positions[index].x} ${positions[index].y} ${positions[index].z}`);
+                }
+            });
+
+            return positions;
+        }
+
+        function initGame() {
+            score = 0;
+            timeLeft = CONFIG.initialTime;
+            gameActive = true;
+
+            document.querySelector('#scoreText').setAttribute('value',
+                `Объектов: ${score}/${CONFIG.totalObjects}`);
+            document.querySelector('#timerText').setAttribute('value',
+                `Таймер: ${timeLeft}с`);
+            document.querySelector('#gameOverPanel').setAttribute('visible', 'false');
+
+            spawnObjects();
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function updateTimer() {
+            if (!gameActive) return;
+
+            timeLeft--;
+            document.querySelector('#timerText').setAttribute('value',
+                `Таймер: ${timeLeft}с`);
+
+            if (timeLeft <= 0) {
+                endGame(false);
+            }
+        }
+
+        function endGame(isWin) {
+            gameActive = false;
+            clearInterval(timerInterval);
+
+            const message = isWin
+                ? `Поздравляем! Все собраны!\nРезультат: ${score}/${CONFIG.totalObjects}`
+                : `Время истекло!\nРезультат: ${score}/${CONFIG.totalObjects}`;
+
+            document.querySelector('#gameOverText').setAttribute('value',
+                `${message}\n${CONFIG.playerName}`);
+            document.querySelector('#gameOverPanel').setAttribute('visible', 'true');
+
+            document.querySelector('#gameOverPanel').addEventListener('click', () => {
+                location.reload();
+            }, { once: true });
+        }
+
+        window.onload = function () {
+            initGame();
+            console.log(`Игра инициализирована. Студент: ${CONFIG.playerName}`);
+        };
+    </script>
+</body>
+
+</html>
